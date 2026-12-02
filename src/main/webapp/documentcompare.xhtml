@@ -1,0 +1,122 @@
+<ui:composition xmlns="http://www.w3.org/1999/xhtml"
+                xmlns:h="http://java.sun.com/jsf/html"
+                xmlns:ui="http://java.sun.com/jsf/facelets"
+                xmlns:p="http://primefaces.org/ui"
+                xmlns:f="http://xmlns.jcp.org/jsf/core"
+                template="/WEB-INF/template.xhtml">
+  <!--
+      ADDED 2026-12-01 - Compare: the documents of one record side by side (lease and amendments),
+      with the values each one changed and the terms the record holds today. Read only. The record
+      is named by the record request parameter.
+  -->
+  <ui:define name="title">Compare documents</ui:define>
+
+  <ui:define name="head">
+    <style>
+      .dc-card { background: #FFFFFF; border: 1px solid #E5E2D9; border-radius: 10px; padding: 1.5rem; margin: 1.5rem 0; }
+      .dc-sub { color: #6B6A63; font-size: 0.9rem; margin-bottom: 1rem; }
+      .dc-bar { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+      .dc-warn { background: #FEF3C7; border: 1px solid #F59E0B; border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 1rem; }
+      .dc-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+      .dc-table th, .dc-table td { border: 1px solid #E5E2D9; padding: 0.6rem 0.75rem; vertical-align: top; text-align: left; }
+      .dc-table th { background: #F5F4EE; }
+      .dc-muted { color: #6B6A63; font-size: 0.8rem; }
+      .dc-changed { background: #E3EFFD; font-weight: 700; color: #0B3D85; }
+      .dc-open { background: #FFF1CF; font-weight: 700; color: #6B4700; }
+      .dc-match { background: #EEF8F1; }
+      .dc-empty { color: #8B8A82; font-style: italic; }
+      .dc-legend { display: flex; gap: 1.5rem; flex-wrap: wrap; margin-top: 1rem; font-size: 0.85rem; }
+      .dc-swatch { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 3px; margin-right: 0.4rem; vertical-align: middle; border: 1px solid #B9C4D0; }
+    </style>
+  </ui:define>
+
+  <ui:define name="content">
+    <h1>Compare documents</h1>
+    <div class="dc-card">
+      <h:form id="dcForm">
+        <h:panelGroup layout="block" styleClass="dc-warn" rendered="#{documentCompareBean.failed}">
+          <h:outputText value="There is nothing to compare for this record, or you may not have access to its documents."/>
+        </h:panelGroup>
+
+        <h:panelGroup layout="block" rendered="#{not documentCompareBean.failed}">
+          <div class="dc-bar">
+            <div>
+              <div style="font-size: 1.1rem; font-weight: 600;">
+                <h:outputText value="#{documentCompareBean.compare.recordCode}"/>
+              </div>
+              <div class="dc-sub">
+                <h:outputText value="#{documentCompareBean.compare.counterparty}"/>
+                Changed values show the value they replaced.
+              </div>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <p:toggleSwitch value="#{documentCompareBean.changesOnly}">
+                <p:ajax process="@this" update="cmpPanel"/>
+              </p:toggleSwitch>
+              <span>Show changes only</span>
+              <p:commandButton value="Export CSV" icon="pi pi-download" styleClass="ui-button-outlined"
+                               ajax="false">
+                <p:fileDownload value="#{documentCompareBean.csv}"/>
+              </p:commandButton>
+              <p:button value="Back to Documents" outcome="/documentlibrary" icon="pi pi-arrow-left"
+                        styleClass="ui-button-flat">
+                <f:param name="Source" value="Compare"/>
+              </p:button>
+            </div>
+          </div>
+
+          <h:panelGroup id="cmpPanel" layout="block">
+            <h:panelGroup layout="block" styleClass="dc-warn" rendered="#{documentCompareBean.compare.hasNotApplied}">
+              <strong><h:outputText value="#{documentCompareBean.compare.banner}"/></strong>
+              <h:outputText value=" #{documentCompareBean.compare.bannerDetail}"/>
+            </h:panelGroup>
+            <div style="overflow-x: auto;">
+              <table class="dc-table">
+                <thead>
+                  <tr>
+                    <th>Field</th>
+                    <ui:repeat value="#{documentCompareBean.compare.columns}" var="c">
+                      <th>
+                        <h:outputText value="#{c.fileName}" style="font-weight: 700; word-break: break-all;"/>
+                        <div><p:tag value="#{c.roleLabel}" severity="#{c.current ? 'success' : 'info'}"/></div>
+                        <div class="dc-muted">
+                          <h:outputText value="#{c.packageCode}" rendered="#{not empty c.packageCode}"/>
+                          <h:outputText value=" (#{c.packageStatus})" rendered="#{not empty c.packageStatus}"/>
+                        </div>
+                        <div class="dc-muted"><h:outputText value="#{c.whenText}"/></div>
+                      </th>
+                    </ui:repeat>
+                  </tr>
+                </thead>
+                <tbody>
+                  <ui:repeat value="#{documentCompareBean.rows}" var="r">
+                    <tr>
+                      <td style="font-weight: 600;"><h:outputText value="#{r.label}"/></td>
+                      <ui:repeat value="#{r.cells}" var="x">
+                        <td class="#{x.styleClass}">
+                          <h:outputText value="#{x.valueText}"/>
+                          <div class="dc-muted" style="color: inherit;">
+                            <h:outputText value="#{x.note}" rendered="#{x.hasNote}"/>
+                          </div>
+                        </td>
+                      </ui:repeat>
+                    </tr>
+                  </ui:repeat>
+                </tbody>
+              </table>
+            </div>
+          </h:panelGroup>
+
+          <div class="dc-legend">
+            <span><span class="dc-swatch" style="background: #E3EFFD;"></span>Changed from the document before it</span>
+            <span><span class="dc-swatch" style="background: #FFF1CF;"></span>Differs from the record and not applied yet</span>
+            <span><span class="dc-swatch" style="background: #EEF8F1;"></span>Matches the record</span>
+          </div>
+          <div class="dc-muted" style="margin-top: 0.75rem;">
+            Up to six documents of the record, oldest first. Values are compared after ignoring case, spaces, a dollar sign and thousands commas. Times are shown in your time zone.
+          </div>
+        </h:panelGroup>
+      </h:form>
+    </div>
+  </ui:define>
+</ui:composition>
