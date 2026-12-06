@@ -179,7 +179,7 @@ public class DocumentLibraryRow implements Serializable {
       if (needsReview) {
         return "To review";
       }
-      return found() ? "Read" : "";
+      return found() ? "Extracted" : "";
     }
 
     public String getStateSeverity() {
