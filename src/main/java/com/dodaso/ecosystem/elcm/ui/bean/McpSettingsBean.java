@@ -8,6 +8,7 @@ import jakarta.inject.Named;
 import java.io.Serializable;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 
 /**
  * ADDED 2026-12-10 - backing bean of the Connect an assistant page: where an assistant connects,
@@ -23,6 +24,10 @@ public class McpSettingsBean implements Serializable {
 
   private McpSettingsRow settings;
   private boolean failed;
+
+  /** Local instances only: the page may copy the setup command with the user's own token in it. */
+  @Value("${dodaso.dev.access-token-page:false}")
+  private boolean accessTokenPage;
 
   @PostConstruct
   void init() {

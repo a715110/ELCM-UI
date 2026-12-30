@@ -73,7 +73,59 @@
               <p:commandButton type="button" value="Copy setup command" icon="pi pi-copy"
                                styleClass="ui-button-outlined"
                                onclick="navigator.clipboard.writeText(document.getElementById('mcForm:setupCommand').value);"/>
+              <!-- Local instances only (dodaso.dev.access-token-page): the same command with the
+                   signed-in user's own token in it. The token is copied, never shown on the page. -->
+              <p:commandButton type="button" value="Copy setup command with my token" icon="pi pi-key"
+                               styleClass="ui-button-outlined" style="margin-left: 0.5rem;"
+                               rendered="#{mcpSettingsBean.accessTokenPage}"
+                               onclick="mcCopyWithToken(); return false;"/>
             </div>
+            <h:panelGroup layout="block" rendered="#{mcpSettingsBean.accessTokenPage}">
+              <div id="mcTokenInfo" class="mc-muted" style="margin-top: 0.5rem;">
+                Local test only. The token is your current sign-in token and expires in about 30 minutes;
+                copy the command again when Claude Code gets 401.
+              </div>
+              <script>
+              //<![CDATA[
+              function mcCopyWithToken() {
+                var info = document.getElementById('mcTokenInfo');
+                info.textContent = 'Getting your token...';
+                fetch('#{request.contextPath}/dev/accessToken', { credentials: 'same-origin', cache: 'no-store' })
+                  .then(function (res) {
+                    return res.text().then(function (body) {
+                      if (!res.ok) { throw new Error(res.status + ' ' + body); }
+                      return body.trim();
+                    });
+                  })
+                  .then(function (token) {
+                    // The old dodaso entry is removed first: claude mcp add refuses an existing name.
+                    var command = 'claude mcp remove dodaso; claude mcp add --transport http dodaso '
+                      + '#{mcpSettingsBean.settings.address} --header "Authorization: Bearer ' + token + '"';
+                    return navigator.clipboard.writeText(command).then(function () { return token; });
+                  })
+                  .then(function (token) {
+                    info.textContent = 'Copied. Paste it in a terminal, then run /mcp in Claude Code. '
+                      + mcTokenExpiry(token);
+                  })
+                  .catch(function (e) {
+                    info.textContent = 'Could not copy the command: ' + e.message;
+                  });
+              }
+
+              // "The token expires at 3:45 PM." from the JWT's exp claim (blank when it can't be read)
+              function mcTokenExpiry(token) {
+                try {
+                  var part = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+                  var exp = JSON.parse(atob(part)).exp;
+                  return exp ? 'The token expires at '
+                    + new Date(exp * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.' : '';
+                } catch (e) {
+                  return '';
+                }
+              }
+              //]]>
+              </script>
+            </h:panelGroup>
           </div>
         </div>
 

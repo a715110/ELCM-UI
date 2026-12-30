@@ -29,6 +29,10 @@ dodaso:
     ecws-base-url: https://localhost/ecws
     elcm-base-url: https://localhost/elcm
     auth-issuer-uri: https://localhost:8081
+  # MCP test harness: /dev/accessToken and "Copy setup command with my token" on Connect an
+  # assistant (local instances only; DevAccessTokenController refuses to start elsewhere).
+  dev:
+    access-token-page: true
 
 # Secrets that come from Key Vault in the cloud (dev values only).
 elcm-ui-oauth-client-secret: ${ELCM_UI_OAUTH_CLIENT_SECRET:jsf-client-secret}
