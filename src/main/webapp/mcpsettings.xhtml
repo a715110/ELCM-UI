@@ -66,17 +66,27 @@
             </tr>
           </table>
           <div style="margin-top: 1rem;">
-            <div class="mc-sub">To connect Claude Code, run this once and replace the token with yours.</div>
-            <p:inputTextarea id="setupCommand" value="#{mcpSettingsBean.setupCommand}" readonly="true"
-                             rows="2" style="width: 100%; font-family: monospace;"/>
+            <!-- The command with the "<your token>" placeholder; on a local instance the button below
+                 copies it with the user's own token instead, so this one is shown only elsewhere. -->
+            <h:panelGroup layout="block" rendered="#{not mcpSettingsBean.accessTokenPage}">
+              <div class="mc-sub">To connect Claude Code, run this once and replace the token with yours.</div>
+              <p:inputTextarea id="setupCommand" value="#{mcpSettingsBean.setupCommand}" readonly="true"
+                               rows="2" style="width: 100%; font-family: monospace;"/>
+            </h:panelGroup>
+            <h:panelGroup layout="block" styleClass="mc-sub" rendered="#{mcpSettingsBean.accessTokenPage}">
+              To connect Claude Code, copy this command with your own token and run it once in a terminal.
+            </h:panelGroup>
             <div style="margin-top: 0.5rem;">
               <p:commandButton type="button" value="Copy setup command" icon="pi pi-copy"
                                styleClass="ui-button-outlined"
+                               rendered="#{not mcpSettingsBean.accessTokenPage}"
                                onclick="navigator.clipboard.writeText(document.getElementById('mcForm:setupCommand').value);"/>
               <!-- Local instances only (dodaso.dev.access-token-page): the same command with the
                    signed-in user's own token in it. The token is copied, never shown on the page. -->
+              <!-- <p:commandButton type="button" value="Copy setup command with my token" icon="pi pi-key"
+                               styleClass="ui-button-outlined" style="margin-left: 0.5rem;" -->
               <p:commandButton type="button" value="Copy setup command with my token" icon="pi pi-key"
-                               styleClass="ui-button-outlined" style="margin-left: 0.5rem;"
+                               styleClass="ui-button-outlined"
                                rendered="#{mcpSettingsBean.accessTokenPage}"
                                onclick="mcCopyWithToken(); return false;"/>
             </div>
